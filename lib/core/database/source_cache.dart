@@ -4,6 +4,7 @@ import 'package:yomou/core/database/database_helper.dart';
 import 'package:yomou/data/models/chapter.dart';
 import 'package:yomou/data/models/manga.dart';
 import 'package:yomou/data/models/manga_details.dart';
+import 'package:yomou/data/sources/captcha_gate.dart';
 import 'package:sqflite/sqflite.dart';
 
 /// Disk-backed, stale-while-revalidate cache for source fetch results.
@@ -65,7 +66,10 @@ class SourceCache {
     required Future<List<Manga>> Function() fetch,
   }) async {
     return _run<List<Manga>>(
-      key: '$sourceId/list/v2/$kind/$arg/$page',
+      // v3: listing rows now carry baked covers for the fixed-list catalogs.
+      // v2 rows cached by an older build had empty coverUrl values and would
+      // keep showing placeholders for a full hour after an app update.
+      key: '$sourceId/list/v3/$kind/$arg/$page',
       maxAge: kind == 'popular' ? _maxAgePopular : _maxAgeSearch,
       forceRefresh: forceRefresh,
       decode: (json) {
@@ -204,8 +208,16 @@ class SourceCache {
           final fetchedAt = DateTime.tryParse(
             rows.first['fetchedAt'] as String? ?? '',
           );
+          // A cached empty list/map is a recorded miss, not a usable answer:
+          // treat it as stale so the next lookup actually retries the source.
+          final emptyCached = cached is List
+              ? cached.isEmpty
+              : cached is Map
+              ? cached.isEmpty
+              : false;
           fresh =
               fetchedAt != null &&
+              !emptyCached &&
               DateTime.now().difference(fetchedAt) <= maxAge;
         }
       } catch (_) {
@@ -223,7 +235,10 @@ class SourceCache {
     if (running != null) {
       try {
         return await running as T;
-      } catch (_) {
+      } catch (e) {
+        // A challenge is a verdict about the site, not a network miss: stale
+        // rows must not replace the Solve prompt with old (often empty) data.
+        if (e is CaptchaRequiredException) rethrow;
         if (fallback != null) return fallback;
         rethrow;
       }
@@ -234,10 +249,10 @@ class SourceCache {
     _ignoreIfUnobserved(completer.future);
     try {
       final value = await fetch();
-      // When the source swallows network errors and returns an empty
-      // result (empty list / empty map / no details at all) while a valid
-      // stale cache exists, preserve the stale data instead of overwriting
-      // it with empties.
+      // An empty result is a miss, not an answer: a source that swallows a
+      // transient block would otherwise put "no chapters" on disk for the
+      // whole cache lifetime. Keep older cached data when there is any, but
+      // never write the empty result back.
       //
       // A null result is the same situation, and additionally has no JSON:
       // there is no encoding of "nothing", so encode() cannot be called on
@@ -247,13 +262,10 @@ class SourceCache {
           value == null ||
           (value is List && value.isEmpty) ||
           (value is Map && value.isEmpty);
-      if (isEmptyResult && fallback != null) {
-        completer.complete(fallback);
-        return fallback;
-      }
-      if (value == null) {
-        completer.complete(null as T);
-        return null as T;
+      if (isEmptyResult) {
+        final answer = fallback ?? value;
+        completer.complete(answer);
+        return answer;
       }
       await db.insert('source_cache', {
         'key': key,
@@ -264,6 +276,10 @@ class SourceCache {
       completer.complete(value);
       return value;
     } catch (e) {
+      if (e is CaptchaRequiredException) {
+        completer.completeError(e);
+        rethrow;
+      }
       if (fallback != null) {
         completer.complete(fallback);
         return fallback;

@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'package:http/http.dart' as http;
 import 'package:path/path.dart' as p;
+import 'package:yomou/data/sources/giga_scramble.dart';
 import 'package:yomou/data/sources/mf_scramble.dart';
 import 'package:yomou/data/sources/source_network.dart';
 import 'package:yomou/features/settings/providers/download_settings_provider.dart';
@@ -76,9 +77,10 @@ class ChapterDownloader {
 
     final slowdown = networkSourceId == null
         ? false
-        : (await SourceNetworkConfig.forSource(networkSourceId))
-                .downloadSlowdown ??
-            false;
+        : (await SourceNetworkConfig.forSource(
+                networkSourceId,
+              )).downloadSlowdown ??
+              false;
 
     final saved = <String>[];
     for (var i = 0; i < pages.length; i++) {
@@ -105,6 +107,10 @@ class ChapterDownloader {
           if (mfOffset != null) {
             // Offline pages must be stored de-scrambled or the file is tiled.
             final fixed = MfScramble.unscramble(bytes, mfOffset);
+            if (fixed != null) bytes = fixed;
+          } else if (GigaScramble.isScrambledUrl(url)) {
+            // Same rule for GigaViewer's 4x4 tile scramble.
+            final fixed = GigaScramble.unscramble(bytes);
             if (fixed != null) bytes = fixed;
           }
           await file.writeAsBytes(bytes, flush: true);

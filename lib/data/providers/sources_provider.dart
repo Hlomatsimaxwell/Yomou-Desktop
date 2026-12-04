@@ -38,7 +38,23 @@ import '../sources/madara_source.dart';
 import '../models/madara_site_config.dart';
 import '../sources/catalog/madara_catalog.g.dart';
 import '../sources/manga_themesia_source.dart';
+import '../sources/zeistmanga_source.dart';
+import '../sources/gigaviewer_source.dart';
+import '../sources/keyoapp_source.dart';
+import '../sources/mangacatalog_source.dart';
+import '../sources/yiimanga_source.dart';
+import '../sources/mangahub_source.dart';
+import '../sources/pizzareader_source.dart';
+import '../sources/galleryadults_source.dart';
 import '../sources/catalog/manga_themesia_catalog.g.dart';
+import '../sources/catalog/zeistmanga_catalog.g.dart';
+import '../sources/catalog/gigaviewer_catalog.g.dart';
+import '../sources/catalog/keyoapp_catalog.g.dart';
+import '../sources/catalog/mangacatalog_catalog.g.dart';
+import '../sources/catalog/yiimanga_catalog.g.dart';
+import '../sources/catalog/mangahub_catalog.g.dart';
+import '../sources/catalog/pizzareader_catalog.g.dart';
+import '../sources/catalog/galleryadults_catalog.g.dart';
 
 // 1. THE SOURCE REGISTRY
 //
@@ -117,7 +133,6 @@ MangaSource? _mangaBallByName(String name) {
   );
 }
 
-
 const _inmortalScanConfig = MadaraSiteConfig(
   id: 'scan-inmortal.com/mg',
   name: 'Inmortal Scan',
@@ -145,6 +160,51 @@ MangaSource getSourceByName(String name) {
       themesiaConfig.id,
       () => MangaThemesiaSource(themesiaConfig),
     );
+  }
+  final zeistConfig = catalogZeistMangaByName[name];
+  if (zeistConfig != null) {
+    return _shared(zeistConfig.id, () => ZeistMangaSource(zeistConfig));
+  }
+  final gigaConfig = catalogGigaViewerByName[name];
+  if (gigaConfig != null) {
+    return _shared(gigaConfig.id, () => GigaViewerSource(gigaConfig));
+  }
+  final keyoConfig = catalogKeyoappByName[name];
+  if (keyoConfig != null) {
+    return _shared(keyoConfig.id, () => KeyoappSource(keyoConfig));
+  }
+  final mangaCatalogConfig = catalogMangaCatalogByName[name];
+  if (mangaCatalogConfig != null) {
+    return _shared(
+      mangaCatalogConfig.id,
+      () => MangaCatalogSource(mangaCatalogConfig),
+    );
+  }
+  final yiimangaConfig = catalogYiimangaByName[name];
+  if (yiimangaConfig != null) {
+    return _shared(yiimangaConfig.id, () => YiimangaSource(yiimangaConfig));
+  }
+  final mangahubConfig = catalogMangahubByName[name];
+  if (mangahubConfig != null) {
+    return _shared(mangahubConfig.id, () => MangahubSource(mangahubConfig));
+  }
+  final pizzareaderConfig = catalogPizzareaderByName[name];
+  if (pizzareaderConfig != null) {
+    return _shared(
+      pizzareaderConfig.id,
+      () => PizzareaderSource(pizzareaderConfig),
+    );
+  }
+  final galleryAdultsVariants = catalogGalleryAdultsVariantsByName[name];
+  if (galleryAdultsVariants != null && galleryAdultsVariants.isNotEmpty) {
+    final config = galleryAdultsVariants.firstWhere(
+      (c) => c.langCode == 'en',
+      orElse: () => galleryAdultsVariants.firstWhere(
+        (c) => c.langCode == 'all',
+        orElse: () => galleryAdultsVariants.first,
+      ),
+    );
+    return _shared(config.id, () => GalleryAdultsSource(config));
   }
   switch (name) {
     case 'MangaDex': // <--- 2. ADD THIS CASE
@@ -243,7 +303,10 @@ MangaSource getSourceByName(String name) {
     case 'InfraFandub':
       return _shared('infrafandub', InfraFandubSource.new);
     case 'Inmortal Scan':
-      return _shared('scan-inmortal.com/mg', () => MadaraSource(_inmortalScanConfig));
+      return _shared(
+        'scan-inmortal.com/mg',
+        () => MadaraSource(_inmortalScanConfig),
+      );
     case 'Bega Translation':
       return _shared('begatranslation', BegaTranslationSource.new);
     case 'Apoll Comics':
@@ -270,6 +333,47 @@ MangaSource? getSourceBySourceId(String sourceId) {
     return _shared(
       themesiaConfig.id,
       () => MangaThemesiaSource(themesiaConfig),
+    );
+  }
+  final zeistConfig = catalogZeistMangaById[sourceId];
+  if (zeistConfig != null) {
+    return _shared(zeistConfig.id, () => ZeistMangaSource(zeistConfig));
+  }
+  final gigaConfig = catalogGigaViewerById[sourceId];
+  if (gigaConfig != null) {
+    return _shared(gigaConfig.id, () => GigaViewerSource(gigaConfig));
+  }
+  final keyoConfig = catalogKeyoappById[sourceId];
+  if (keyoConfig != null) {
+    return _shared(keyoConfig.id, () => KeyoappSource(keyoConfig));
+  }
+  final mangaCatalogConfig = catalogMangaCatalogById[sourceId];
+  if (mangaCatalogConfig != null) {
+    return _shared(
+      mangaCatalogConfig.id,
+      () => MangaCatalogSource(mangaCatalogConfig),
+    );
+  }
+  final yiimangaConfig = catalogYiimangaById[sourceId];
+  if (yiimangaConfig != null) {
+    return _shared(yiimangaConfig.id, () => YiimangaSource(yiimangaConfig));
+  }
+  final mangahubConfig = catalogMangahubById[sourceId];
+  if (mangahubConfig != null) {
+    return _shared(mangahubConfig.id, () => MangahubSource(mangahubConfig));
+  }
+  final pizzareaderConfig = catalogPizzareaderById[sourceId];
+  if (pizzareaderConfig != null) {
+    return _shared(
+      pizzareaderConfig.id,
+      () => PizzareaderSource(pizzareaderConfig),
+    );
+  }
+  final galleryAdultsConfig = catalogGalleryAdultsById[sourceId];
+  if (galleryAdultsConfig != null) {
+    return _shared(
+      galleryAdultsConfig.id,
+      () => GalleryAdultsSource(galleryAdultsConfig),
     );
   }
   if (sourceId.startsWith('mangaball-')) {
@@ -765,6 +869,22 @@ class SourcesNotifier extends StateNotifier<List<Map<String, dynamic>>> {
     ...catalogSourceRows,
     // Bundled MangaThemesia catalog: one generic source per site.
     ...catalogMangaThemesiaSourceRows,
+    // Bundled ZeistManga catalog: Blogger-feed sites behind one generic parser.
+    ...catalogZeistMangaSourceRows,
+    // Bundled GigaViewer catalog: Japanese GraphQL sites, one generic parser.
+    ...catalogGigaViewerSourceRows,
+    // Bundled Keyoapp catalog: two markup generations behind one parser.
+    ...catalogKeyoappSourceRows,
+    // Bundled MangaCatalog catalog: single-franchise sites, one generic parser.
+    ...catalogMangaCatalogSourceRows,
+    // Bundled Yiimanga catalog: one multisrc driver behind every site.
+    ...catalogYiimangaSourceRows,
+    // Bundled Mangahub catalog: one multisrc driver behind every site.
+    ...catalogMangahubSourceRows,
+    // Bundled PizzaReader catalog: one JSON API driver behind every site.
+    ...catalogPizzareaderSourceRows,
+    // Bundled GalleryAdults catalog: one gallery driver behind every site.
+    ...catalogGalleryAdultsSourceRows,
   ];
 
   Future<void> _loadFromPrefs() async {
