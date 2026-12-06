@@ -42,14 +42,36 @@ class AppIconService {
   ///
   /// Dark and light stay on disk as launcher-generation sources but are not
   /// offered in the picker: White and B&W already cover those theme looks.
-  static const _preferredOrder = ['gold', 'blue', 'white', 'bw'];
+  static const _preferredOrder = [
+    'gold',
+    'blue',
+    'white',
+    'bw',
+    'white_blue',
+    'aurora',
+    'cyan',
+    'deep_orange',
+    'deep_red',
+    'dreamy',
+    'lime',
+    'mint',
+    'purple_glass',
+    'sunset',
+    'violet',
+    'yellow',
+  ];
 
   /// Bundled variants the picker deliberately hides.
   static const _pickerExcluded = {'dark', 'light'};
 
-  /// Labels for ids whose raw spelling would read badly (`bw` would otherwise
-  /// become "Bw").
-  static const _labelOverrides = {'bw': 'B&W'};
+  /// Labels for ids whose raw spelling would read badly.
+  static const _labelOverrides = {
+    'bw': 'B&W',
+    'white_blue': 'White Blue',
+    'deep_orange': 'Deep Orange',
+    'deep_red': 'Deep Red',
+    'purple_glass': 'Purple Glass',
+  };
 
   static bool get isSupported =>
       !kIsWeb && (Platform.isAndroid || Platform.isLinux);
