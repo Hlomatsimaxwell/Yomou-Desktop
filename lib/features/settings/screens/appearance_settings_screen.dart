@@ -15,68 +15,6 @@ import 'package:yomou/widgets/m3_components.dart';
 class AppearanceSettingsScreen extends ConsumerWidget {
   const AppearanceSettingsScreen({super.key});
 
-  static Future<void> _showAppIconSelector(BuildContext context) async {
-    final options = await AppIconService.options();
-    if (options.isEmpty || !context.mounted) return;
-
-    final current = await AppIconService.current();
-    if (!context.mounted) return;
-
-    final chosen = await showDialog<String>(
-      context: context,
-      builder: (ctx) {
-        return AlertDialog(
-          title: const Text('App Icon'),
-          content: Wrap(
-            spacing: 24,
-            runSpacing: 16,
-            alignment: WrapAlignment.center,
-            children: [
-              for (final option in options)
-                _IconPreview(
-                  label: option.label,
-                  asset: option.asset,
-                  isSelected: current == option.id,
-                  onTap: () => Navigator.pop(ctx, option.id),
-                ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (chosen == null || !context.mounted) return;
-
-    final applied = await AppIconService.set(chosen);
-    if (!context.mounted) return;
-
-    final label = () {
-      for (final option in options) {
-        if (option.id == chosen) return option.label;
-      }
-      return null;
-    }();
-    final messenger = ScaffoldMessenger.of(context);
-    if (!applied) {
-      messenger.showSnackBar(
-        const SnackBar(content: Text('Could not change the app icon.')),
-      );
-      return;
-    }
-
-    final desktopNote = defaultTargetPlatform == TargetPlatform.linux
-        ? ' Some launchers update after you reopen the app menu.'
-        : '';
-    messenger.showSnackBar(
-      SnackBar(content: Text('${label ?? 'App'} icon applied.$desktopNote')),
-    );
-  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -196,16 +134,9 @@ class AppearanceSettingsScreen extends ConsumerWidget {
           subtitle: Text(_themeModeLabel(l, settings.themeMode)),
           onTap: () => _showThemeModeSelector(context, ref, settings, notifier),
         ),
-        // App Icon selector. Lists every variant this platform can apply, with
-        // a live preview and the current selection marked. Android rotates the
-        // native activity aliases; Linux rewrites the per-user launcher entry.
-        if (AppIconService.isSupported)
-          ListTile(
-            leading: const Icon(MdiIcons.application, size: 24),
-            title: const Text('App Icon'),
-            subtitle: const Text('Choose a launcher icon'),
-            onTap: () => _showAppIconSelector(context),
-          ),
+        // App icon picker. Inline horizontal scroll so the user can compare and
+        // pick without a popup dialog.
+        if (AppIconService.isSupported) const _AppIconPicker(),
         // Only meaningful against a dark background, so it is offered only
         // when one is showing: a switch that changes nothing reads as broken.
         if (Theme.of(context).brightness == Brightness.dark)
@@ -985,52 +916,180 @@ extension StringExtension on String {
     return '${this[0].toUpperCase()}${substring(1)}';
   }
 }
-/// A tappable icon preview used in the app-icon selector dialog.
-class _IconPreview extends StatelessWidget {
-  const _IconPreview({
-    required this.label,
-    required this.asset,
+/// Inline app-icon picker: title above a horizontally scrollable row of icons.
+class _AppIconPicker extends StatefulWidget {
+  const _AppIconPicker();
+
+  @override
+  State<_AppIconPicker> createState() => _AppIconPickerState();
+}
+
+class _AppIconPickerState extends State<_AppIconPicker> {
+  String? _current;
+  List<AppIconOption> _options = const [];
+  bool _busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final options = await AppIconService.options();
+    if (options.isEmpty || !mounted) return;
+    final current = await AppIconService.current();
+    if (!mounted) return;
+    setState(() {
+      _options = options;
+      _current = current;
+    });
+  }
+
+  Future<void> _select(AppIconOption option) async {
+    if (_busy || option.id == _current) return;
+    final previous = _current;
+    setState(() => _current = option.id);
+    _busy = true;
+    final ok = await AppIconService.set(option.id);
+    _busy = false;
+    if (!mounted) return;
+    if (!ok) {
+      setState(() => _current = previous);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Could not change the app icon.')),
+      );
+      return;
+    }
+    final desktopNote = defaultTargetPlatform == TargetPlatform.linux
+        ? ' Some launchers update after you reopen the app menu.'
+        : '';
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text('${option.label} icon applied.$desktopNote')),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_options.isEmpty) return const SizedBox.shrink();
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Padding(
+      padding: const EdgeInsets.only(top: 4, bottom: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+            child: Row(
+              children: [
+                Icon(MdiIcons.application, size: 24, color: scheme.onSurfaceVariant),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('App Icon', style: theme.textTheme.bodyLarge),
+                      Text(
+                        'Scroll to choose the launcher icon',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 112,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              physics: const BouncingScrollPhysics(),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              itemCount: _options.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (context, index) {
+                final option = _options[index];
+                return _AppIconChip(
+                  option: option,
+                  isSelected: option.id == _current,
+                  onTap: () => _select(option),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AppIconChip extends StatelessWidget {
+  const _AppIconChip({
+    required this.option,
     required this.isSelected,
     required this.onTap,
   });
 
-  final String label;
-  final String asset;
+  final AppIconOption option;
   final bool isSelected;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return GestureDetector(
-      onTap: onTap,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              border: Border.all(
-                color: isSelected ? scheme.primary : scheme.outlineVariant,
-                width: isSelected ? 3 : 1,
+    final borderColor = isSelected ? scheme.primary : Colors.transparent;
+    final labelColor = isSelected ? scheme.primary : scheme.onSurfaceVariant;
+    return Semantics(
+      button: true,
+      selected: isSelected,
+      label: '${option.label} app icon',
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: onTap,
+        child: SizedBox(
+          width: 76,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 180),
+                padding: const EdgeInsets.all(2),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: borderColor,
+                    width: isSelected ? 2.5 : 2,
+                  ),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: Image.asset(
+                    option.asset,
+                    width: 72,
+                    height: 72,
+                    fit: BoxFit.cover,
+                  ),
+                ),
               ),
-            ),
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: Image.asset(asset, fit: BoxFit.cover),
-            ),
+              const SizedBox(height: 6),
+              Text(
+                option.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
+                  color: labelColor,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            label,
-            style: TextStyle(
-              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-              color: isSelected ? scheme.primary : null,
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
