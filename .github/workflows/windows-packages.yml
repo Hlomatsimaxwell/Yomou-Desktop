@@ -51,8 +51,76 @@ jobs:
           cache: true
 
       - name: Build Windows release
+        shell: pwsh
         run: |
           flutter pub get
+
+          # Patch known MSVC incompatibilities in published Flutter Windows plugins.
+          $pub = Join-Path $env:LOCALAPPDATA "Pub\Cache\hosted\pub.dev"
+
+          $notif = Get-ChildItem -Path $pub -Directory -Filter "flutter_local_notifications_windows-*" -ErrorAction SilentlyContinue |
+            Sort-Object Name -Descending | Select-Object -First 1
+          if ($notif) {
+            $pluginCpp = Join-Path $notif.FullName "src\plugin.cpp"
+            if (Test-Path $pluginCpp) {
+              $c = Get-Content $pluginCpp -Raw
+              $c = $c.Replace('const auto payload = string(CW2A(args, CP_UTF8));', 'const auto payload = std::string(static_cast<const char*>(CW2A(args, CP_UTF8)));')
+              $c = $c.Replace('const std::string key = CW2A(item.Key, CP_UTF8);', 'const std::string key(static_cast<const char*>(CW2A(item.Key, CP_UTF8)));')
+              $c = $c.Replace('const std::string value = CW2A(item.Value, CP_UTF8);', 'const std::string value(static_cast<const char*>(CW2A(item.Value, CP_UTF8)));')
+              Set-Content -Path $pluginCpp -Value $c -NoNewline
+              Write-Host "Patched $pluginCpp"
+            }
+          }
+
+          $inapp = Get-ChildItem -Path $pub -Directory -Filter "flutter_inappwebview_windows-*" -ErrorAction SilentlyContinue |
+            Sort-Object Name -Descending | Select-Object -First 1
+          if ($inapp) {
+            $util = Join-Path $inapp.FullName "windows\utils\util.h"
+            if (Test-Path $util) {
+              $u = Get-Content $util -Raw
+              if ($u -notmatch 'always_false_v') {
+                $u2 = $u.Replace("namespace flutter_inappwebview_plugin`r`n{", "namespace flutter_inappwebview_plugin`r`n{`r`n  template<typename T> inline constexpr bool always_false_v = false;`r`n")
+                if ($u2 -eq $u) { $u2 = $u.Replace("namespace flutter_inappwebview_plugin`n{", "namespace flutter_inappwebview_plugin`n{`n  template<typename T> inline constexpr bool always_false_v = false;`n") }
+                $u = $u2
+              }
+              Set-Content -Path $util -Value $u -NoNewline
+              Write-Host "Patched $util"
+            }
+
+            $rect = Join-Path $inapp.FullName "windows\types\rect.h"
+            if (Test-Path $rect) {
+              $r = Get-Content $rect -Raw
+              $r = $r.Replace('bool Rect::operator==(const Rect& other)', 'bool operator==(const Rect& other) const')
+              $r = $r.Replace('bool Rect::operator!=(const Rect& other)', 'bool operator!=(const Rect& other) const')
+              Set-Content -Path $rect -Value $r -NoNewline
+              Write-Host "Patched $rect"
+            }
+
+            $perm = Join-Path $inapp.FullName "windows\types\permission_response.h"
+            if (Test-Path $perm) {
+              $p = Get-Content $perm -Raw
+              $p = $p.Replace('bool PermissionResponse::operator==(const PermissionResponse& other)', 'bool operator==(const PermissionResponse& other) const')
+              $p = $p.Replace('bool PermissionResponse::operator!=(const PermissionResponse& other)', 'bool operator!=(const PermissionResponse& other) const')
+              Set-Content -Path $perm -Value $p -NoNewline
+              Write-Host "Patched $perm"
+            }
+
+            $str = Join-Path $inapp.FullName "windows\utils\string.h"
+            if (Test-Path $str) {
+              $st = Get-Content $str -Raw
+              # to_uppercase had an undeclared `return s2;` and took a const ref but mutated it.
+              $st2 = $st.Replace("  void to_uppercase(const std::basic_string<T>& s)`r`n  {`r`n    std::transform(s.begin(), s.end(), s.begin(),`r`n      [](const T v) { return static_cast<T>(std::toupper(v)); });`r`n    return s2;`r`n  }", "  void to_uppercase(std::basic_string<T>& s)`r`n  {`r`n    std::transform(s.begin(), s.end(), s.begin(),`r`n      [](const T v) { return static_cast<T>(std::toupper(v)); });`r`n  }")
+              if ($st2 -eq $st) {
+                $st2 = $st.Replace("  void to_uppercase(const std::basic_string<T>& s)`n  {`n    std::transform(s.begin(), s.end(), s.begin(),`n      [](const T v) { return static_cast<T>(std::toupper(v)); });`n    return s2;`n  }", "  void to_uppercase(std::basic_string<T>& s)`n  {`n    std::transform(s.begin(), s.end(), s.begin(),`n      [](const T v) { return static_cast<T>(std::toupper(v)); });`n  }")
+              }
+              # to_lowercase also mutates a const ref in the same header.
+              $st2 = $st2.Replace("  void to_lowercase(const std::basic_string<T>& s)", "  void to_lowercase(std::basic_string<T>& s)")
+              $st = $st2
+              Set-Content -Path $str -Value $st -NoNewline
+              Write-Host "Patched $str"
+            }
+          }
+
           flutter build windows --release
 
       - name: Package

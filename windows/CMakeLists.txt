@@ -35,6 +35,8 @@ add_definitions(-DUNICODE -D_UNICODE)
 # MSVC toolchains that inject the legacy /await flag break with standard
 # <coroutine> headers (STL1011). Strip /await variants and enforce a
 # consistent C++17 standard across the app and all Flutter plugins.
+# Note: do NOT force /permissive- globally here; some published Flutter
+# Windows plugins rely on MSVC extensions and fail to compile under it.
 if(MSVC)
   foreach(flag_var
       CMAKE_CXX_FLAGS CMAKE_CXX_FLAGS_DEBUG CMAKE_CXX_FLAGS_RELEASE
@@ -45,7 +47,7 @@ if(MSVC)
       string(REGEX REPLACE "-await(:strict)?" "" ${flag_var} "${${flag_var}}")
     endif()
   endforeach()
-  add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/std:c++17> $<$<COMPILE_LANGUAGE:CXX>:/permissive->)
+  add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/std:c++17>)
 endif()
 
 # Compilation settings that should be applied to most targets.
