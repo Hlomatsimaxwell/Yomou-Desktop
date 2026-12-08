@@ -32,8 +32,8 @@ set(CMAKE_CXX_FLAGS_PROFILE "${CMAKE_CXX_FLAGS_RELEASE}")
 # Use Unicode for all projects.
 add_definitions(-DUNICODE -D_UNICODE)
 
-# MSVC 14.52+ (VS 2022 17.14+) rejects the legacy /await flag with
-# <experimental/coroutine> (STL1011). Strip it from any flags and enforce a
+# MSVC toolchains that inject the legacy /await flag break with standard
+# <coroutine> headers (STL1011). Strip /await variants and enforce a
 # consistent C++17 standard across the app and all Flutter plugins.
 if(MSVC)
   foreach(flag_var
@@ -41,8 +41,8 @@ if(MSVC)
       CMAKE_CXX_FLAGS_RELWITHDEBINFO CMAKE_CXX_FLAGS_MINSIZEREL
       CMAKE_CXX_FLAGS_PROFILE)
     if(DEFINED ${flag_var})
-      string(REPLACE "/await" "" ${flag_var} "${${flag_var}}")
-      string(REPLACE "-await" "" ${flag_var} "${${flag_var}}")
+      string(REGEX REPLACE "/await(:strict)?" "" ${flag_var} "${${flag_var}}")
+      string(REGEX REPLACE "-await(:strict)?" "" ${flag_var} "${${flag_var}}")
     endif()
   endforeach()
   add_compile_options($<$<COMPILE_LANGUAGE:CXX>:/std:c++17> $<$<COMPILE_LANGUAGE:CXX>:/permissive->)

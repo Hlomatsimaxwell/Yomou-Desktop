@@ -24,7 +24,7 @@ env:
 jobs:
   build:
     name: Windows packages
-    runs-on: windows-latest
+    runs-on: windows-2022
     outputs:
       version: ${{ steps.version.outputs.version }}
     steps:
