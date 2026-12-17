@@ -43,6 +43,38 @@ class ImageReferer {
     // Yiimanga's ManhwaBuddy CDNs answer 500 to a bare request and 200 when
     // the site root is sent as referer.
     'manhwabuddy.com': 'https://manhwabuddy.com/',
+    // Juin Jutsu (FoolSlide) serves covers and scans from the site host, which
+    // intermittently 403s a bare request and 200s when the site root is sent.
+    'juinjutsureader.ovh': 'https://www.juinjutsureader.ovh/',
+    // Masonry gallery sites serve images from a `cdn.<site>` sibling which can
+    // 403 on a bare request; the site root is the referer that answers 200.
+    'cdn.elitebabes.com': 'https://www.elitebabes.com/',
+    'cdn.femjoyhunter.com': 'https://www.femjoyhunter.com/',
+    'cdn.ftvhunter.com': 'https://www.ftvhunter.com/',
+    'cdn.joymiihub.com': 'https://www.joymiihub.com/',
+    'cdn.metarthunter.com': 'https://www.metarthunter.com/',
+    'cdn.pmatehunter.com': 'https://pmatehunter.com/',
+    'cdn.xarthunter.com': 'https://xarthunter.com/',
+    // UzayManga family: chapter images are served from per-site CDN subdomains
+    // under efsanelerden.men and 403 without the site referer.
+    'cdn-u.efsanelerden.men': 'https://uzaymanga.com/',
+    'cdn-el.efsanelerden.men': 'https://eldermanga.com/',
+    'cdn-l.efsanelerden.men': 'https://limonmanga.com/',
+    'cdn-a.efsanelerden.men': 'https://afroditscans.com/',
+    'cdn-m.efsanelerden.men': 'https://mangakulesi.com/',
+    'cdn-t.efsanelerden.men': 'https://tenshimanga.com/',
+    'cdn-e.efsanelerden.men': 'https://eskimangalar.com/',
+    // WPComics family: the Vietnamese sites put covers and scans on rotating
+    // CDN hosts that answer 403 to a bare request. Each accepts the root of
+    // the site whose markup serves it.
+    'beercloudy.com': 'https://nhattruyenqq.com/',
+    'cloud-zzz.com': 'https://nettruyenar.com/',
+    'kptackpte.com': 'https://nettruyenx.net/',
+    'ccnnts.com': 'https://nettruyenx.net/',
+    // Raw18's covers and chapter pages live on these siblings; the live site
+    // root is the referer that keeps the reader images answering 200.
+    'iphotomg.com': 'https://raw18.moe/',
+    'mangarawad.online': 'https://raw18.moe/',
   };
 
   /// Path prefix -> the referer that host expects, for sources whose image host

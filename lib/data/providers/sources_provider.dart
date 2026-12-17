@@ -46,6 +46,12 @@ import '../sources/yiimanga_source.dart';
 import '../sources/mangahub_source.dart';
 import '../sources/pizzareader_source.dart';
 import '../sources/galleryadults_source.dart';
+import '../sources/foolslide_source.dart';
+import '../sources/iken_source.dart';
+import '../sources/initmanga_source.dart';
+import '../sources/masonry_source.dart';
+import '../sources/uzaymanga_source.dart';
+import '../sources/wpcomics_source.dart';
 import '../sources/catalog/manga_themesia_catalog.g.dart';
 import '../sources/catalog/zeistmanga_catalog.g.dart';
 import '../sources/catalog/gigaviewer_catalog.g.dart';
@@ -55,6 +61,12 @@ import '../sources/catalog/yiimanga_catalog.g.dart';
 import '../sources/catalog/mangahub_catalog.g.dart';
 import '../sources/catalog/pizzareader_catalog.g.dart';
 import '../sources/catalog/galleryadults_catalog.g.dart';
+import '../sources/catalog/foolslide_catalog.g.dart';
+import '../sources/catalog/iken_catalog.g.dart';
+import '../sources/catalog/initmanga_catalog.g.dart';
+import '../sources/catalog/masonry_catalog.g.dart';
+import '../sources/catalog/uzaymanga_catalog.g.dart';
+import '../sources/catalog/wpcomics_catalog.g.dart';
 
 // 1. THE SOURCE REGISTRY
 //
@@ -205,6 +217,30 @@ MangaSource getSourceByName(String name) {
       ),
     );
     return _shared(config.id, () => GalleryAdultsSource(config));
+  }
+  final foolslideConfig = catalogFoolslideByName[name];
+  if (foolslideConfig != null) {
+    return _shared(foolslideConfig.id, () => FoolslideSource(foolslideConfig));
+  }
+  final ikenConfig = catalogIkenByName[name];
+  if (ikenConfig != null) {
+    return _shared(ikenConfig.id, () => IkenSource(ikenConfig));
+  }
+  final initmangaConfig = catalogInitmangaByName[name];
+  if (initmangaConfig != null) {
+    return _shared(initmangaConfig.id, () => InitmangaSource(initmangaConfig));
+  }
+  final masonryConfig = catalogMasonryByName[name];
+  if (masonryConfig != null) {
+    return _shared(masonryConfig.id, () => MasonrySource(masonryConfig));
+  }
+  final uzaymangaConfig = catalogUzaymangaByName[name];
+  if (uzaymangaConfig != null) {
+    return _shared(uzaymangaConfig.id, () => UzayMangaSource(uzaymangaConfig));
+  }
+  final wpcomicsConfig = catalogWpcomicsByName[name];
+  if (wpcomicsConfig != null) {
+    return _shared(wpcomicsConfig.id, () => WpcomicsSource(wpcomicsConfig));
   }
   switch (name) {
     case 'MangaDex': // <--- 2. ADD THIS CASE
@@ -375,6 +411,30 @@ MangaSource? getSourceBySourceId(String sourceId) {
       galleryAdultsConfig.id,
       () => GalleryAdultsSource(galleryAdultsConfig),
     );
+  }
+  final foolslideConfig = catalogFoolslideById[sourceId];
+  if (foolslideConfig != null) {
+    return _shared(foolslideConfig.id, () => FoolslideSource(foolslideConfig));
+  }
+  final ikenConfig = catalogIkenById[sourceId];
+  if (ikenConfig != null) {
+    return _shared(ikenConfig.id, () => IkenSource(ikenConfig));
+  }
+  final initmangaConfig = catalogInitmangaById[sourceId];
+  if (initmangaConfig != null) {
+    return _shared(initmangaConfig.id, () => InitmangaSource(initmangaConfig));
+  }
+  final masonryConfig = catalogMasonryById[sourceId];
+  if (masonryConfig != null) {
+    return _shared(masonryConfig.id, () => MasonrySource(masonryConfig));
+  }
+  final uzaymangaConfig = catalogUzaymangaById[sourceId];
+  if (uzaymangaConfig != null) {
+    return _shared(uzaymangaConfig.id, () => UzayMangaSource(uzaymangaConfig));
+  }
+  final wpcomicsConfig = catalogWpcomicsById[sourceId];
+  if (wpcomicsConfig != null) {
+    return _shared(wpcomicsConfig.id, () => WpcomicsSource(wpcomicsConfig));
   }
   if (sourceId.startsWith('mangaball-')) {
     // The map is keyed by code and holds the language name, so the code is
@@ -885,6 +945,14 @@ class SourcesNotifier extends StateNotifier<List<Map<String, dynamic>>> {
     ...catalogPizzareaderSourceRows,
     // Bundled GalleryAdults catalog: one gallery driver behind every site.
     ...catalogGalleryAdultsSourceRows,
+    // Bundled FoolSlide catalog: one reader driver behind every site.
+    ...catalogFoolslideSourceRows,
+    // Bundled Iken catalog: one Next.js JSON API driver behind every site.
+    ...catalogIkenSourceRows,
+    ...catalogInitmangaSourceRows,
+    ...catalogMasonrySourceRows,
+    ...catalogUzaymangaSourceRows,
+    ...catalogWpcomicsSourceRows,
   ];
 
   Future<void> _loadFromPrefs() async {

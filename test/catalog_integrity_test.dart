@@ -14,6 +14,11 @@ import 'package:yomou/data/sources/catalog/pizzareader_catalog.g.dart'
     as pizzareader;
 import 'package:yomou/data/sources/catalog/galleryadults_catalog.g.dart'
     as galleryadults;
+import 'package:yomou/data/sources/catalog/foolslide_catalog.g.dart'
+    as foolslide;
+import 'package:yomou/data/sources/catalog/iken_catalog.g.dart' as iken;
+import 'package:yomou/data/sources/catalog/initmanga_catalog.g.dart' as initmanga;
+import 'package:yomou/data/sources/catalog/wpcomics_catalog.g.dart' as wpcomics;
 
 /// Guards the hand-off between the generated catalogs and the runtime registry.
 ///
@@ -34,6 +39,10 @@ void main() {
     'mangahub': mangahub.catalogMangahubConfigs,
     'pizzareader': pizzareader.catalogPizzareaderConfigs,
     'galleryadults': galleryadults.catalogGalleryAdultsConfigs,
+    'foolslide': foolslide.catalogFoolslideConfigs,
+    'iken': iken.catalogIkenConfigs,
+    'initmanga': initmanga.catalogInitmangaConfigs,
+    'wpcomics': wpcomics.catalogWpcomicsConfigs,
   };
 
   test('generated catalogs are non-empty with unique ids and names', () {
@@ -119,6 +128,22 @@ void main() {
       expect(row['siteUrl'], isNotEmpty, reason: row['name'] as String);
     }
     for (final row in galleryadults.catalogGalleryAdultsSourceRows) {
+      expect(row['isEnabled'], true, reason: row['name'] as String);
+      expect(row['siteUrl'], isNotEmpty, reason: row['name'] as String);
+    }
+    for (final row in foolslide.catalogFoolslideSourceRows) {
+      expect(row['isEnabled'], true, reason: row['name'] as String);
+      expect(row['siteUrl'], isNotEmpty, reason: row['name'] as String);
+    }
+    for (final row in iken.catalogIkenSourceRows) {
+      expect(row['isEnabled'], true, reason: row['name'] as String);
+      expect(row['siteUrl'], isNotEmpty, reason: row['name'] as String);
+    }
+    for (final row in initmanga.catalogInitmangaSourceRows) {
+      expect(row['isEnabled'], true, reason: row['name'] as String);
+      expect(row['siteUrl'], isNotEmpty, reason: row['name'] as String);
+    }
+    for (final row in wpcomics.catalogWpcomicsSourceRows) {
       expect(row['isEnabled'], true, reason: row['name'] as String);
       expect(row['siteUrl'], isNotEmpty, reason: row['name'] as String);
     }
